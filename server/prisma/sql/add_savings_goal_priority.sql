@@ -1,0 +1,1 @@
+ALTER TABLE "savings_goals" ADD COLUMN IF NOT EXISTS "priority" INTEGER;

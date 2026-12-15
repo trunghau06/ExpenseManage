@@ -1,0 +1,189 @@
+.purchase-plans {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.purchase-plans__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.purchase-plans__heading h1 { margin: 0; }
+
+.purchase-plans__list li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  padding: 16px 16px 10px;
+  background: var(--surface, white);
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+}
+
+.purchase-plans button:disabled { opacity: 0.55; }
+
+.purchase-plans__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.purchase-plans__card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.purchase-plans__card-header .purchase-plans__field {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.purchase-plans__dates {
+  display: grid;
+  gap: 4px;
+}
+
+.purchase-plans__dates,
+.purchase-plans__amount > span,
+.purchase-plans__total {
+  color: var(--text-muted, #64748b);
+  font-size: var(--fs-sm, 14px);
+}
+
+.purchase-plans__dates time {
+  color: var(--text, #1f2937);
+}
+
+.purchase-plans__amount {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #dbe3ee);
+}
+
+.purchase-plans__amount strong,
+.purchase-plans__card-header .purchase-plans__field strong {
+  color: var(--primary, #1e40af);
+}
+
+.balance-body.purchase-plans--shopping {
+  display: flex;
+  padding-bottom: 12px;
+}
+
+.purchase-plans--shopping > * {
+  flex-shrink: 0;
+}
+
+.purchase-plans__total {
+  margin: auto 0 0;
+  text-align: right;
+}
+
+.purchase-plans__total strong {
+  color: var(--primary, #1e40af);
+  margin-inline-start: 8px;
+}
+
+.purchase-plans__field {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+}
+
+.purchase-plans__summary,
+.purchase-plans__field > span {
+  margin: 0;
+  color: var(--text-muted, #64748b);
+  font-size: var(--fs-sm, 14px);
+}
+
+.purchase-plans__field .purchase-plans__status {
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--primary-light, #e8efff);
+  color: var(--primary, #1e40af);
+}
+
+.purchase-plans__field .purchase-plans__status.is-done {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.purchase-plans__check {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 50%;
+  border: 2px solid var(--primary, #1e40af);
+  cursor: pointer;
+}
+
+.purchase-plans__check:checked {
+  background: var(--primary, #1e40af);
+}
+
+.purchase-plans__check:checked::before {
+  content: "✓";
+  color: white;
+  font-size: 14px;
+}
+
+.purchase-plans__error {
+  color: #b91c1c;
+}
+
+.balance-body.purchase-plans {
+  grid-template-columns: minmax(0, 1fr);
+  container: plans-page / inline-size;
+}
+
+.purchase-plans__grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.purchase-plans__grid .saving-goal-card {
+  min-height: auto;
+  min-width: 0;
+}
+
+.purchase-plans__subtitle {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm, 14px);
+  color: var(--text-muted, #64748b);
+}
+
+@container plans-page (min-width: 696px) {
+  .purchase-plans__list,
+  .purchase-plans__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container plans-page (min-width: 1052px) {
+  .purchase-plans__list,
+  .purchase-plans__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

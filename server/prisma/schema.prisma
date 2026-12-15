@@ -31,6 +31,7 @@ model User {
   savingsGoals       SavingsGoal[]
   budgets            Budget[]
   balanceAdjustments BalanceAdjustment[]
+  purchasePlans      PurchasePlan[]
 
   @@map("users")
 }
@@ -71,6 +72,7 @@ model SavingsGoal {
   user_id        String
   title          String
   target_amount  Decimal   @db.Decimal(12, 2)
+  priority       Int?
   current_amount Decimal   @default(0) @db.Decimal(12, 2)
   created_at     DateTime  @default(now())
   updated_at     DateTime  @updatedAt
@@ -106,4 +108,18 @@ model BalanceAdjustment {
   user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("balance_adjustments")
+}
+
+model PurchasePlan {
+  id           String    @id @default(uuid())
+  user_id      String
+  title        String    @db.VarChar(120)
+  amount       Decimal   @db.Decimal(12, 2)
+  created_at   DateTime  @default(now())
+  completed_at DateTime?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, created_at])
+  @@map("purchase_plans")
 }

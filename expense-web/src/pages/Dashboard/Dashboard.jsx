@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
 import Sidebar from '../../components/layout/Sidebar/Sidebar';
@@ -10,7 +11,6 @@ import ExpenseStructureCard from '../../components/common/DashBoard/ExpenseStruc
 import RecentTransactionsCard from '../../components/common/DashBoard/RecentTransactionsCard/RecentTransactionsCard';
 import BudgetProgressCard from '../../components/common/DashBoard/BudgetProgressCard/BudgetProgressCard';
 import SavingGoalCard from '../../components/common/DashBoard/SavingsGoalCard/SavingsGoalCard';
-import SavingsGoalModal from '../../components/common/SavingsGoalModal/SavingsGoalModal';
 import BudgetModal from '../../components/common/BudgetModal/BudgetModal';
 
 import useScrollReveal from '../../hooks/useScrollReveal';
@@ -26,11 +26,11 @@ const CATEGORY_COLORS = {
 };
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [transactionModalOpen, setTransactionModalOpen] = useState(false);
-  const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
 
@@ -61,14 +61,14 @@ export default function Dashboard() {
       const [transactionRes, balanceRes, goalRes, budgetRes, categoryRes] = await Promise.all([
         axiosClient.get(`/transactions?month=${selectedMonth}&year=${selectedYear}`),
         axiosClient.get('/balance'),
-        axiosClient.get('/savings-goals'),
+        axiosClient.get('/savings-goals/items'),
         axiosClient.get(`/budgets?month=${selectedMonth}&year=${selectedYear}`),
         axiosClient.get('/categories'),
       ]);
 
       const { transactions = [], summary = {} } = transactionRes.data;
       const accumulatedBalance = Number(balanceRes.data?.currentBalance || 0);
-      const goal = goalRes.data || null;
+      const goal = goalRes.data[0] ?? null;
       const budgets = budgetRes.data || [];
       const categories = categoryRes.data || [];
 
@@ -253,7 +253,9 @@ export default function Dashboard() {
                   <SavingGoalCard
                     data={savingGoalData}
                     accumulatedBalance={summaryData?.allTimeBalance || 0}
-                    onOpenModal={() => setGoalModalOpen(true)}
+                    priority={1}
+                    onViewAll={() => navigate("/savings-goals")}
+                    onOpenModal={() => navigate("/savings-goals")}
                   />
                 </div>
               </div>
@@ -266,13 +268,6 @@ export default function Dashboard() {
         isOpen={transactionModalOpen}
         onClose={() => setTransactionModalOpen(false)}
         onSuccess={fetchDashboardData}
-      />
-
-      <SavingsGoalModal
-        isOpen={goalModalOpen}
-        onClose={() => setGoalModalOpen(false)}
-        onSuccess={fetchDashboardData}
-        initialData={savingGoalData}
       />
 
       <BudgetModal

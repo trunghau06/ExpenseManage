@@ -2,15 +2,19 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import axiosClient from "../api/axiosClient";
+import BalanceAdjustmentModal from "../components/modal/BalanceAdjustmentModal";
+import SectionCard from "../components/ui/SectionCard";
 import SectionHeader from "../components/ui/SectionHeader";
 import InfoCard from "../components/settings/InfoCard";
 import SecurityCard from "../components/settings/SecurityCard";
@@ -40,6 +44,27 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [editVisible, setEditVisible] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [adjustmentBalance, setAdjustmentBalance] = useState<number | null>(null);
+  const [loadingBalance, setLoadingBalance] = useState(false);
+
+  const openBalanceAdjustment = async () => {
+    if (loadingBalance) return;
+
+    setLoadingBalance(true);
+    try {
+      const { data } = await axiosClient.get<{ currentBalance: number }>("/balance");
+      setAdjustmentBalance(data.currentBalance);
+    } catch {
+      Alert.alert("Không tải được số dư", "Vui lòng thử lại.");
+    } finally {
+      setLoadingBalance(false);
+    }
+  };
+
+  const saveBalanceAdjustment = async (actualBalance: number, note: string) => {
+    await axiosClient.post("/balance/adjustments", { actualBalance, note });
+  };
+
   const loadData = useCallback(async () => {
     try {
       const [userResponse, categoryResponse] = await Promise.all([
@@ -123,10 +148,34 @@ export default function Settings() {
               }
             />
             <CategoryCard categories={categories} onChanged={loadData} />
+            <SectionCard title="Số dư">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: loadingBalance, busy: loadingBalance }}
+                onPress={openBalanceAdjustment}
+                disabled={loadingBalance}
+                style={styles.balanceAction}
+              >
+                <Feather name="credit-card" size={18} color={colors.primary} />
+                <Text style={styles.balanceActionLabel}>Điều chỉnh số dư</Text>
+                {loadingBalance ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Feather name="chevron-right" size={18} color={colors.textMuted} />
+                )}
+              </Pressable>
+            </SectionCard>
             <BackupDataCard />
           </>
         )}
       </ScrollView>
+      {adjustmentBalance !== null && (
+        <BalanceAdjustmentModal
+          currentBalance={`${adjustmentBalance.toLocaleString("vi-VN")} đ`}
+          onClose={() => setAdjustmentBalance(null)}
+          onSave={saveBalanceAdjustment}
+        />
+      )}
       <EditProfileModal
         visible={editVisible}
         phone={profile?.phone || user?.phone || ""}
@@ -141,6 +190,21 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  balanceAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: colors.bg,
+  },
+  balanceActionLabel: {
+    flex: 1,
+    color: colors.text,
+    fontSize: fonts.size.base,
+    fontFamily: fonts.family.sans,
+  },
   settings: {
     flex: 1,
     backgroundColor: colors.bg,

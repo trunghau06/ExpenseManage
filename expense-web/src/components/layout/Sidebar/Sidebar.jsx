@@ -90,6 +90,17 @@ export default function Sidebar({ isOpen, onClose, onOpenCreateModal }) {
           </NavLink>
 
           <NavLink
+            to="/purchase-plans"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `sidebar-nav__item ${isActive ? "sidebar-nav__item--active" : ""}`
+            }
+          >
+            <i className="fa-solid fa-list-check"></i>
+            <span>Kế hoạch mua sắm</span>
+          </NavLink>
+
+          <NavLink
             to="/stats"
             end
             onClick={onClose}

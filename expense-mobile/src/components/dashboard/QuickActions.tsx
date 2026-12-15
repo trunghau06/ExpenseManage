@@ -11,7 +11,7 @@ import { colors } from '../../theme/colors';
 import { fonts } from '../../theme/fonts';
 
 interface ActionItem {
-  id: string;
+  id: keyof QuickActionsProps;
   label: string;
   icon: keyof typeof Feather.glyphMap;
 }
@@ -21,38 +21,38 @@ interface QuickActionsProps {
   onBudgetPress: () => void;
   onStatPress: () => void;
   onGoalPress: () => void;
+  onPlanPress: () => void;
 }
 
 const actions: ActionItem[] = [
   {
-    id: 'transaction',
+    id: 'onTransactionsPress',
     label: 'Giao dịch',
     icon: 'plus-circle',
   },
   {
-    id: 'budget',
+    id: 'onBudgetPress',
     label: 'Ngân sách',
     icon: 'credit-card',
   },
   {
-    id: 'stat',
+    id: 'onStatPress',
     label: 'Báo cáo',
     icon: 'bar-chart-2',
   },
   {
-    id: 'goal',
+    id: 'onGoalPress',
     label: 'Mục tiêu',
     icon: 'target',
   },
+  {
+    id: 'onPlanPress',
+    label: 'Kế hoạch',
+    icon: 'check-square',
+  },
 ];
 
-export default function QuickActions(
-  { 
-    onTransactionsPress,
-    onBudgetPress,
-    onStatPress,
-    onGoalPress,
-  } : QuickActionsProps) {
+export default function QuickActions(props: QuickActionsProps) {
   return (
     <View style={styles.quickActions}>
       {actions.map((item) => (
@@ -60,17 +60,8 @@ export default function QuickActions(
           key={item.id}
           style={styles.quickActions__item}
           activeOpacity={0.8}
-          onPress={
-            item.id === 'transaction'
-              ? onTransactionsPress
-              : item.id === 'budget'
-                ? onBudgetPress
-                : item.id === 'stat'
-                  ? onStatPress
-                  : item.id === 'goal'
-                    ? onGoalPress
-                    : undefined
-          }
+          accessibilityRole="button"
+          onPress={props[item.id]}
         >
           <View style={styles.quickActions__icon}>
             <Feather
@@ -98,6 +89,7 @@ const styles = StyleSheet.create({
 
   quickActions__item: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
   },
 

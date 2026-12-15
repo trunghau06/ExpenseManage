@@ -12,6 +12,7 @@ import { colors } from '../../theme/colors';
 import { fonts } from '../../theme/fonts';
 
 interface BalanceSummaryCardProps {
+  accumulatedBalance?: string | null;
   balance?: string | null;
   income?: string | null;
   expense?: string | null;
@@ -21,6 +22,7 @@ interface BalanceSummaryCardProps {
 
 
 export default function BalanceSummaryCard({
+  accumulatedBalance,
   balance,
   income,
   expense,
@@ -163,11 +165,21 @@ const periodLabel = `Số dư tháng ${selectedMonth}`;
           />
         </View>
       </View>
+      {accumulatedBalance != null && (
+        <View style={styles.accumulated}>
+          <Text style={styles.balanceSummaryCard__label}>Số dư tích lũy</Text>
+          <Text style={styles.balanceSummaryCard__label}>{accumulatedBalance}</Text>
+        </View>
+      )}
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
+  accumulated: {
+    gap: 6,
+    marginTop: 16,
+  },
   balanceSummaryCard: {
     borderRadius: 16,
     paddingHorizontal: 24,

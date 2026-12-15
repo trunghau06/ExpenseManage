@@ -26,12 +26,14 @@ import ExpenseAllocationCard from "../components/dashboard/ExpenseAllocationCard
 import BudgetSummaryCard from "../components/dashboard/BudgetSummaryCard";
 import RecentTransactionsCard from "../components/dashboard/RecentTransactionsCard";
 import Budget from "./Budget";
+import PurchasePlans from "./PurchasePlans";
 import SavingsGoal from "./SavingsGoal";
 
 type DashboardStackParamList = {
   DashboardHome: undefined;
   Budget: { month: number; year: number };
   SavingGoal: undefined;
+  PurchasePlans: undefined;
 };
 
 interface DashboardHomeProps {
@@ -39,6 +41,7 @@ interface DashboardHomeProps {
   onTransactionsPress: () => void;
   onStatPress: () => void;
   onGoalPress: () => void;
+  onPlanPress: () => void;
 }
 
 interface TransactionData {
@@ -95,10 +98,11 @@ function DashboardHome({
   onTransactionsPress,
   onStatPress,
   onGoalPress,
+  onPlanPress,
 }: DashboardHomeProps) {
   const [period, setPeriod] = useState<DashboardPeriod>("current");
   const [balance, setBalance] = useState<number | null>(null);
-  const [totalBalance, setTotalBalance] = useState(0);
+  const [totalBalance, setTotalBalance] = useState<number | null>(null);
   const [income, setIncome] = useState<number | null>(null);
   const [expense, setExpense] = useState<number | null>(null);
   const [expenseItems, setExpenseItems] = useState<ExpenseItem[]>([]);
@@ -133,7 +137,7 @@ function DashboardHome({
           const [transRes, budgetRes, goalRes, balanceRes] = await Promise.all([
             axiosClient.get(`/transactions?month=${month}&year=${year}`),
             axiosClient.get(`/budgets?month=${month}&year=${year}`),
-            axiosClient.get("/savings-goals"),
+            axiosClient.get<SavingsGoalData[]>("/savings-goals/items"),
             axiosClient.get("/balance"),
           ]);
 
@@ -152,7 +156,7 @@ function DashboardHome({
           setBalance(Number(summary.balance ?? 0));
           setIncome(totalIncome);
           setExpense(totalExpense);
-          setTotalBalance(Number(balanceRes.data?.currentBalance ?? 0));
+          setTotalBalance(balanceRes.data.currentBalance);
 
           const grouped = new Map<string, number>();
 
@@ -229,21 +233,13 @@ function DashboardHome({
               : null,
           );
 
-          const goalData: SavingsGoalData | null =
-            goalRes.data?.goal ?? goalRes.data;
-
-          setSavingsGoal(
-            goalData &&
-              !Array.isArray(goalData) &&
-              goalData.target_amount != null
-              ? goalData
-              : null,
-          );
+          setSavingsGoal(goalRes.data[0] ?? null);
         } catch (error) {
           if (!active) return;
 
           console.log("Lỗi tải Dashboard:", error);
           setBalance(null);
+          setTotalBalance(null);
           setIncome(null);
           setExpense(null);
           setExpenseItems([]);
@@ -271,10 +267,10 @@ function DashboardHome({
   };
 
   const goalTarget = Number(savingsGoal?.target_amount ?? 0);
-  const goalSaved = Math.max(totalBalance, 0);
+  const goalSaved = Math.min(goalTarget, Math.max(totalBalance ?? 0, 0));
   const goalPercent =
     goalTarget > 0
-      ? Math.min(Math.round((goalSaved / goalTarget) * 100), 100)
+      ? Math.floor((goalSaved / goalTarget) * 100)
       : 0;
 
   return (
@@ -297,6 +293,7 @@ function DashboardHome({
         </View>
         <BalanceSummaryCard
           period={period}
+          accumulatedBalance={totalBalance === null ? null : formatMoney(totalBalance)}
           balance={balance !== null ? formatMoney(balance) : null}
           income={income !== null ? formatMoney(income) : null}
           expense={expense !== null ? formatMoney(expense) : null}
@@ -307,6 +304,7 @@ function DashboardHome({
           onBudgetPress={() => onBudgetPress(month, year)}
           onStatPress={onStatPress}
           onGoalPress={onGoalPress}
+          onPlanPress={onPlanPress}
         />
         {loading && <ActivityIndicator size="small" color={colors.primary} />}
         <ExpenseAllocationCard
@@ -330,9 +328,12 @@ function DashboardHome({
             <EmptyState text="Chưa có mục tiêu tiết kiệm" />
           ) : (
             <View style={styles.goal}>
-              <Text style={styles.goalName}>
-                {savingsGoal.title || "Mục tiêu tiết kiệm"}
-              </Text>
+              <View style={styles.row}>
+                <Text style={styles.goalName}>
+                  {savingsGoal.title || "Mục tiêu tiết kiệm"}
+                </Text>
+                <Text style={styles.goalPriority}>Ưu tiên 1</Text>
+              </View>
               <Text style={styles.goalAmount}>{formatMoney(goalTarget)}</Text>
               <View style={styles.row}>
                 <Text style={styles.label}>Tiến độ hoàn thành</Text>
@@ -346,17 +347,9 @@ function DashboardHome({
                   ]}
                 />
               </View>
-              <View style={styles.row}>
-                <View>
-                  <Text style={styles.label}>Đã tích lũy</Text>
-                  <Text style={styles.value}>{formatMoney(goalSaved)}</Text>
-                </View>
-                <View style={styles.right}>
-                  <Text style={styles.label}>Còn thiếu</Text>
-                  <Text style={styles.value}>
-                    {formatMoney(Math.max(goalTarget - goalSaved, 0))}
-                  </Text>
-                </View>
+              <View>
+                <Text style={styles.label}>Đã tích lũy</Text>
+                <Text style={styles.value}>{formatMoney(goalSaved)}</Text>
               </View>
             </View>
           )}
@@ -384,6 +377,7 @@ export default function Dashboard() {
             }
             onStatPress={() => navigation.getParent()?.navigate("Stats")}
             onGoalPress={() => navigation.navigate("SavingGoal")}
+            onPlanPress={() => navigation.navigate("PurchasePlans")}
           />
         )}
       </Stack.Screen>
@@ -395,6 +389,9 @@ export default function Dashboard() {
             initialYear={route.params.year}
           />
         )}
+      </Stack.Screen>
+      <Stack.Screen name="PurchasePlans">
+        {({ navigation }) => <PurchasePlans onBack={() => navigation.goBack()} />}
       </Stack.Screen>
       <Stack.Screen name="SavingGoal">
         {({ navigation }) => <SavingsGoal onBack={() => navigation.goBack()} />}
@@ -431,11 +428,21 @@ const styles = StyleSheet.create({
   goal: {
     gap: 8,
   },
+  goalPriority: {
+    color: colors.primary,
+    backgroundColor: colors.bg,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    fontSize: fonts.size.xs,
+    fontWeight: fonts.weight.semiBold,
+  },
   goalName: {
+    flexShrink: 1,
     fontSize: fonts.size.base,
     fontFamily: fonts.family.sans,
-    fontWeight: fonts.weight.semiBold,
-    color: colors.text,
+    fontWeight: fonts.weight.bold,
+    color: colors.primary,
   },
   goalAmount: {
     fontSize: fonts.size.xxl,
@@ -477,8 +484,5 @@ const styles = StyleSheet.create({
     fontWeight: fonts.weight.semiBold,
     color: colors.text,
     marginTop: 4,
-  },
-  right: {
-    alignItems: "flex-end",
   },
 });

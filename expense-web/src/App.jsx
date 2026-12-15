@@ -7,6 +7,8 @@ import Settings from './pages/SettingsPage/Settings';
 import Stats from './pages/Stats/Stats';
 import Transactions from './pages/Transactions/Transactions';
 import Balance from './pages/Balance/Balance';
+import SavingsGoals from './pages/SavingsGoals/SavingsGoals';
+import PurchasePlans from './pages/PurchasePlans/PurchasePlans';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 export default function App() {
@@ -19,6 +21,8 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/balance" element={<Balance />} />
+        <Route path="/savings-goals" element={<SavingsGoals />} />
+        <Route path="/purchase-plans" element={<PurchasePlans />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/settings" element={<Settings />} />
       </Route>

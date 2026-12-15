@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -31,6 +31,7 @@ interface SavingsGoalModalProps {
   visible: boolean;
   onClose: () => void;
   goal?: GoalData | null;
+  purchasePlan?: boolean;
   onSave: (data: GoalFormData) => Promise<void>;
 }
 
@@ -38,11 +39,14 @@ export default function SavingsGoalModal({
   visible,
   onClose,
   goal = null,
+  purchasePlan = false,
   onSave,
 }: SavingsGoalModalProps) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const pending = useRef(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -56,17 +60,18 @@ export default function SavingsGoalModal({
   const validAmount =
     amount.length > 0 &&
     Number.isSafeInteger(Number(amount)) &&
-    Number(amount) > 0;
+    Number(amount) > 0 && Number(amount) <= 9_999_999_999;
 
   const canSave = validName && validAmount && !saving;
 
   const handleClose = () => {
-    if (saving) return;
+    if (pending.current) return;
     onClose();
   };
 
   const handleSave = async () => {
-    if (!canSave) return;
+    if (!canSave || pending.current) return;
+    pending.current = true;
 
     try {
       setSaving(true);
@@ -86,9 +91,10 @@ export default function SavingsGoalModal({
       Alert.alert(
         "Lưu thất bại",
         err.response?.data?.message ||
-          "Không thể lưu mục tiêu tiết kiệm."
+          "Không thể lưu. Vui lòng thử lại."
       );
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };
@@ -115,12 +121,9 @@ export default function SavingsGoalModal({
           <View style={styles.savingsModal__header}>
             <View style={styles.savingsModal__heading}>
               <Text style={styles.savingsModal__title}>
-                {goal ? "Điều chỉnh mục tiêu" : "Thiết lập mục tiêu"}
+                {purchasePlan ? "Thêm kế hoạch" : goal ? "Chỉnh sửa mục tiêu" : "Thêm mục tiêu"}
               </Text>
 
-              <Text style={styles.savingsModal__subtitle}>
-                Lập kế hoạch cho mục tiêu tiết kiệm
-              </Text>
             </View>
 
             <TouchableOpacity
@@ -142,28 +145,30 @@ export default function SavingsGoalModal({
           >
             <View style={styles.savingsModal__field}>
               <Text style={styles.savingsModal__label}>
-                Tên mục tiêu
+                {purchasePlan ? "Tên món" : "Tên mục tiêu"}
               </Text>
 
               <TextInput
                 style={styles.savingsModal__input}
-                placeholder="Ví dụ: Mục tiêu 2026"
+                placeholder={purchasePlan ? "Ví dụ Bàn phím" : "Ví dụ Quỹ dự phòng"}
+                accessibilityLabel={purchasePlan ? "Tên món" : "Tên mục tiêu"}
                 placeholderTextColor={colors.textMuted}
                 value={name}
                 onChangeText={setName}
                 editable={!saving}
-                maxLength={100}
+                maxLength={120}
               />
             </View>
 
             <View style={styles.savingsModal__field}>
               <Text style={styles.savingsModal__label}>
-                Số tiền mục tiêu (VNĐ)
+                {purchasePlan ? "Số tiền dự kiến (đ)" : "Số tiền mục tiêu (đ)"}
               </Text>
 
               <TextInput
                 style={styles.savingsModal__input}
-                placeholder="Nhập số tiền cần tiết kiệm"
+                placeholder="Nhập số tiền"
+                accessibilityLabel={purchasePlan ? "Số tiền dự kiến" : "Số tiền mục tiêu"}
                 placeholderTextColor={colors.textMuted}
                 keyboardType="numeric"
                 value={amount}
@@ -195,11 +200,7 @@ export default function SavingsGoalModal({
               onPress={handleSave}
             >
               <Text style={styles.savingsModal__saveText}>
-                {saving
-                  ? "Đang lưu..."
-                  : goal
-                    ? "Lưu thay đổi"
-                    : "Lưu mục tiêu"}
+                {saving ? "Đang lưu…" : "Lưu"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -246,12 +247,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.family.sans,
     fontWeight: fonts.weight.bold,
     color: colors.text,
-  },
-
-  savingsModal__subtitle: {
-    fontSize: fonts.size.sm,
-    fontFamily: fonts.family.sans,
-    color: colors.textMuted,
   },
 
   savingsModal__content: {
